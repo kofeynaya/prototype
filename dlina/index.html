@@ -72,7 +72,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .zl em{font-style:normal;color:var(--green);background:#dff7e9;border-radius:6px;padding:0 2px}
 .zl s{color:var(--red);text-decoration-thickness:3px}
 .zs{margin-left:58px;font-size:15px;font-weight:800;color:var(--soft)}
-.zs::before{content:"↓ "}
+.zlad.up{flex-direction:column-reverse}
 .bars7{display:flex;align-items:flex-end;gap:8px;height:130px;padding-top:18px}
 .bars7 div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
 .bars7 i{display:block;width:100%;background:linear-gradient(var(--orange),var(--pink));border-radius:8px 8px 0 0;min-height:2px}
@@ -169,7 +169,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 'use strict';
 // Версия страницы. Браузер телефона держит старую копию до 10 минут —
 // при запуске сверяемся с сайтом и, если есть новее, сразу перезагружаемся.
-const VER = '2026-12-03-5';
+const VER = '2026-12-03-6';
 (function(){
   if(location.protocol==='file:') return;
   fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
@@ -492,7 +492,7 @@ function zeroLadder(n, from, to){
     rows.push(`<div class="zs">${down?`дописываем ${z===3?'000':'0'}`:`убираем ${z===3?'000':'0'}`}</div>`);
     rows.push(`<div class="zl"><b style="background:${COL[next]}">${next}</b><span class="num">${numHtml}</span></div>`);
   }
-  return `<div class="zlad">${rows.join('')}</div>`;
+  return `<div class="zlad ${down?'':'up'}">${rows.join('')}</div>`;
 }
 // число с пробелами по тройкам, последние z цифр обёрнуты в тег (подсветка или зачёркивание)
 function tail(n,z,tag){ const f=fmt(n); let cnt=0, i=f.length; while(cnt<z && i>0){ i--; if(/\d/.test(f[i])) cnt++; } return `${f.slice(0,i)}<${tag}>${f.slice(i)}</${tag}>`; }
@@ -583,7 +583,7 @@ const GEN = {
       rule: A.includes('дм')||B.includes('дм') ? (A.endsWith('м')&&!A.includes('дм')?'1 м — это 10 дм':'1 дм — это 10 см') : '1 м — это 100 см',
       vis: twoBars(`${A} = ${A2}`, av, B, bv), txt: same?`${A} — это и есть ${B}`:`${A} — это ${A2}<br>${av>bv?A2:B} длиннее, чем ${av>bv?B:A2}` }; },
   ribbon(){ const c=rnd(1,8); return inp({ big:'🎀', q:`Лента — ${u(1,'м')}<br>Отрезали ${u(c,'дм')}. Сколько дециметров осталось?`, unit:'дм', right:10-c,
-    rule:'1 м — это 10 дм', vis:strips(10,u(1,'дм'),COL['дм'],c), txt:`${u(1,'м')} — это ${u(10,'дм')}<br>Отрезали ${c} — осталось ${u(10-c,'дм')}` }); },
+    rule:'1 м — это 10 дм', vis:strips(10,u(1,'дм'),COL['дм'],c), txt:`${u(1,'м')} — это ${u(10,'дм')}<br>Отрезали ${u(c,'дм')} — осталось ${u(10-c,'дм')}` }); },
   height(){ const [e,who,cm]=pick([['👨','Папа',pick([70,80,90])],['👩','Мама',pick([50,60,70])],['🗄️','Шкаф',pick([40,50,60])],['🎄','Ёлка',pick([20,30,40])]]); return inp({
     big:e, q:`${who} — ${u(1,'м')} ${u(cm,'см')}<br>Сколько это сантиметров?`, unit:'см', right:100+cm,
     rule:'1 м — это 100 см', vis:`<div class="bx"><div class="b"><span style="background:${COL['м']}">${u(1,'м')}</span><em>${u(100,'см')}</em></div><div class="b"><span style="background:${COL['см']}">${u(cm,'см')}</span><em class="last">${u(100+cm,'см')}</em></div></div>`,
@@ -596,9 +596,10 @@ const GEN = {
   up(){ const [a,b,n]=pick([['м','км',rnd(2,9)],['см','м',rnd(2,9)],['мм','см',rnd(2,9)],['мм','м',rnd(1,5)]]);
     const k=TO_MM[b]/TO_MM[a]; return inp({ q:`${u(fmt(n*k),a)} — это сколько ${b}?`, unit:b, right:n,
     rule:'Вверх по лесенке — убираем нули', vis:zeroLadder(n*k,a,b), txt:'' }); },
-  wow(){ return inp({ big:'🤯', q:`${u(1,'км')} — это сколько миллиметров?`, sub:'Иди по лесенке вниз: км, м, дм, см, мм', unit:'мм', right:1000000,
-    rule:'Вниз по лесенке — дописываем нули', vis:zeroLadder(1,'км','мм'), txt:'Миллион миллиметров!' }); },
-  mPlus(){ const v=pick([['см',rnd(1,9)*5],['мм',rnd(1,99)]]); const [b,r]=v; const k=TO_MM['м']/TO_MM[b]; const m=rnd(1,3);
+  wow(){ const R1=u(fmt(1000000),'мм'); return { big:'🤯', q:`${u(1,'км')} — это сколько миллиметров?`, sub:'Иди по лесенке вниз: км, м, дм, см, мм',
+    right:R1, opts:shuffle([R1, u(fmt(1000),'мм'), u(fmt(100000),'мм')]),
+    rule:'Вниз по лесенке — дописываем нули', vis:zeroLadder(1,'км','мм'), txt:'Это миллион миллиметров!' }; },
+  mPlus(){ const v=pick([['см',rnd(1,19)*5],['см',rnd(1,19)*5],['мм',rnd(1,9)]]); const [b,r]=v; const k=TO_MM['м']/TO_MM[b]; const m= b==='мм' ? 1 : rnd(1,3);
     return inp({ q:`${u(m,'м')} и ещё ${u(r,b)}<br>Сколько это ${IN_Q[b]}?`, unit:b, right:m*k+r,
     rule:`1 м — это ${u(fmt(k),b)}`, vis:zeroLadder(m,'м',b), txt:`${u(m,'м')} — это ${u(fmt(m*k),b)}<br>И ещё ${u(r,b)}<br>Всего ${u(fmt(m*k+r),b)}` }); },
   compare5(){ const [A,av,B,bv]=pick([[u(1,'км'),1000,u(900,'м'),900],[u(1,'км'),1000,u(fmt(1000),'м'),1000],[u(2,'км'),2000,u(fmt(1500),'м'),1500],[u(1,'м'),1000,u(fmt(1000),'мм'),1000],[u(1,'м'),100,u(99,'см'),99],[u(3,'км'),3000,u(fmt(3500),'м'),3500]]);
