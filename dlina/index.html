@@ -306,17 +306,40 @@ const LESSONS = [
     <div class="pic">${kmPic()}</div>
     <div class="fact"><span class="e">🚶‍♀️</span><span>Пешком 1 км — примерно ${u(15,'минут')}</span></div>
     <div class="fact"><span class="e">🚗</span><span>Дорога до другого города — много километров</span></div>`,
-  () => `<h2>Лесенка длин 🪜</h2>
-    <p class="lead">Каждая ступенька в 10 раз больше. А до километра — сразу 1000</p>
-    <div class="ladder">
-      ${step('км','километр','дорога')}<div class="arrow">1 км = 1000 м</div>
-      ${step('м','метр','ты до груди')}<div class="arrow">1 м = 10 дм</div>
-      ${step('дм','дециметр','ладошка')}<div class="arrow">1 дм = 10 см</div>
-      ${step('см','сантиметр','2 клеточки')}<div class="arrow">1 см = 10 мм</div>
-      ${step('мм','миллиметр','чёрточка')}
-    </div>`
+  () => `<h2>Всё в тетради 📓</h2>
+    <p class="lead">Нарисовали по-настоящему<br>1${NB}клеточка${NB}=${NB}${u(5,'мм')}</p>
+    <div class="pic">${ladderPic()}</div>
+    <div class="fact"><span class="e">🚶‍♀️</span><span><b>1${NB}км = 1000${NB}м</b><br>Столько не влезет даже во всю тетрадь</span></div>`
 ];
-function step(k,name,ex){ return `<div class="step"><b style="background:${COL[k]}">${k}</b><span>${name}<br><small style="color:var(--soft);font-weight:700">${ex}</small></span></div>`; }
+// Страница тетради: мм, см, дм и метр нарисованы в клеточках в одном масштабе (1 клетка = 5 мм)
+function ladderPic(){
+  const c=18, cols=22, rows=29, W=cols*c, H=rows*c, X=c; // все полоски начинаются с одной линии, как от нуля линейки
+  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="тетрадь">`;
+  s+=`<rect width="${W}" height="${H}" fill="#fbfdff"/>`;
+  for(let i=0;i<=cols;i++) s+=`<line x1="${i*c}" y1="0" x2="${i*c}" y2="${H}" stroke="#b9d6f2" stroke-width="1.2"/>`;
+  for(let j=0;j<=rows;j++) s+=`<line x1="0" y1="${j*c}" x2="${W}" y2="${j*c}" stroke="#b9d6f2" stroke-width="1.2"/>`;
+  s+=`<line x1="${X}" y1="0" x2="${X}" y2="${H}" stroke="#ff8a8a" stroke-width="2"/>`; // поля, как в тетради
+  const txt=(row,col,t,color,fs=26)=>`<text x="${col*c+4}" y="${row*c+c*.5+fs*.36}" font-size="${fs}" font-weight="900" fill="${color}">${t}</text>`;
+  const bar=(row,cells,color)=>`<rect x="${X}" y="${row*c+3}" width="${Math.max(3.6,cells*c)}" height="${c-6}" rx="3" fill="${color}" stroke="#2b2340" stroke-width="1.6"/>`;
+  // мм
+  s+=txt(1,1,'1 мм',COL['мм']) + txt(1,6,'— крошка',  '#6b6385',21);
+  s+=bar(3,0.2,COL['мм']) + txt(3,2,'← вот он, крошечный','#ff6fa5',17);
+  // см
+  s+=txt(6,1,'1 см',COL['см']) + txt(6,6,'= 10 мм','#6b6385',21);
+  s+=bar(8,2,COL['см']) + txt(8,4,'← 2 клеточки','#3fa9f5',17);
+  // дм
+  s+=txt(11,1,'1 дм',COL['дм']) + txt(11,6,'= 10 см = 20 клеточек','#6b6385',21);
+  s+=bar(13,20,COL['дм']);
+  // м
+  s+=txt(16,1,'1 м',COL['м']) + txt(16,5,'= 10 таких полосок','#6b6385',21);
+  for(let i=0;i<10;i++){
+    const r=18+i; // 10 полосок по 20 клеточек, каждая в своём ряду
+    s+=`<rect x="${X}" y="${r*c+3}" width="${20*c}" height="${c-6}" rx="3" fill="${i%2?'#ffb36b':COL['м']}" stroke="#2b2340" stroke-width="1.2"/>`;
+    s+=`<text x="${X/2}" y="${r*c+c*0.5+4.5}" font-size="12" font-weight="900" text-anchor="middle" fill="#2b2340">${i+1}</text>`;
+  }
+  s+=txt(28,1,'положи их в ряд — будет метр','#ff9a3c',20);
+  return s+`</svg>`;
+}
 function learn(){
   return topBar() + `<div class="card lesson">${LESSONS[L]()}</div>
     <div class="dots">${LESSONS.map((_,i)=>`<i class="${i===L?'on':''}"></i>`).join('')}</div>
