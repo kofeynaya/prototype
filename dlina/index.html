@@ -124,6 +124,16 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <div class="app" id="app"></div>
 <script>
 'use strict';
+// Версия страницы. Браузер телефона держит старую копию до 10 минут —
+// при запуске сверяемся с сайтом и, если есть новее, сразу перезагружаемся.
+const VER = '2026-12-03-5';
+(function(){
+  if(location.protocol==='file:') return;
+  fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
+    const m=t.match(/const VER = '([^']+)'/);
+    if(m && m[1]!==VER) location.replace(location.pathname+'?v='+m[1]);
+  }).catch(()=>{});
+})();
 const NB = ' ';
 const $app = document.getElementById('app');
 const KEY = 'dlina-v1';
@@ -289,7 +299,8 @@ function home(){
         <p class="hint" style="margin-top:6px">Звёзды, рекорд и уровень сотрутся</p>
         <div class="nav2"><button class="btn" onclick="askReset=false;render()">Нет</button>
         <button class="btn main" style="background:var(--red);box-shadow:0 5px 0 #c22" onclick="resetAll()">Стереть</button></div></div>`
-    : `<button class="reset" onclick="askReset=true;render()">🔄 Начать с нуля</button>`) : ''}`;
+    : `<button class="reset" onclick="askReset=true;render()">🔄 Начать с нуля</button>`) : ''}
+  <div class="hint" style="margin-top:18px;font-size:13px;opacity:.6">версия ${VER}</div>`;
 }
 let askReset=false;
 function resetAll(){ Object.assign(S,{stars:0,best:0,streak:0,right:0,total:0,lvl:1,inRow:0}); save(); askReset=false; render(); toastMsg('Всё стёрто — можно начинать! 🌱'); }
