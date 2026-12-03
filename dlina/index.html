@@ -373,10 +373,10 @@ document.addEventListener('click',e=>{
 
 /* ---------- Вопросы ---------- */
 const THINGS = {
-  мм:[['🐜','муравей'],['🪙','толщина монетки'],['🍚','зёрнышко риса'],['✏️','кончик грифеля'],['🐞','божья коровка']],
+  мм:[['🐜','муравей'],['🪙','толщина монетки'],['🍚','зёрнышко риса'],['📿','бусинка'],['🐞','божья коровка'],['🦟','комар']],
   см:[['🍓','клубника'],['☝️','палец'],['🧽','ластик'],['🔑','ключ'],['🍪','печенье'],['📱','телефон']],
-  м:[['🛋️','диван'],['🌳','дерево'],['🚪','дверь'],['🏊','бассейн'],['🦒','жираф'],['🚌','автобус']],
-  км:[['🚗','дорога до другого города'],['✈️','полёт самолёта'],['🏞️','длинная река'],['🛤️','железная дорога'],['🏃‍♀️','забег марафона']]
+  м:[['🛋️','диван'],['🌳','дерево'],['🏠','дом'],['🏊','бассейн'],['🦒','жираф'],['🚌','автобус'],['🚧','забор']],
+  км:[['🏖️','дорога до моря'],['✈️','путь самолёта'],['🏞️','длинная река'],['🚆','путь поезда'],['🚗','дорога до другого города']]
 };
 const UNITS = ['мм','см','дм','м','км'];
 const TO_MM = {мм:1, см:10, дм:100, м:1000, км:1000000};
@@ -384,70 +384,76 @@ const TO_MM = {мм:1, см:10, дм:100, м:1000, км:1000000};
 // уровень 1 — сантиметры по линейке, клеточки, 1 см = 10 мм;
 // уровень 2 — миллиметры по линейке, перевод в одну ступеньку;
 // уровень 3 — смешанные, «2 см 5 мм», километры, сравнения
-const NAME = {мм:['миллиметр','миллиметре','миллиметров'], см:['сантиметр','сантиметре','сантиметров'], дм:['дециметр','дециметре','дециметров'], м:['метр','метре','метров'], км:['километр','километре','километров']};
-// Правило, которое надо запомнить, — одной строкой
-const RULE = (a,b,k) => `В 1 ${NAME[a][1]} — ${k} ${NAME[b][2]}`;
-// Кубики: «1 см · 1 см · 1 см», под ними счёт «10 мм, 20 мм, 30 мм»
+const IN = {мм:'миллиметрах', см:'сантиметрах', м:'метрах', км:'километрах'};
+const plural = (n,f1,f2,f5) => { const m=n%100, d=n%10; return (m>10&&m<15)?f5 : d===1?f1 : (d>1&&d<5)?f2 : f5; };
+const cellsW = n => `${n}${NB}${plural(n,'клеточка','клеточки','клеточек')}`;
+const cap = t => t[0].toUpperCase()+t.slice(1);
+// Одно правило на пару, одинаковое в обе стороны, теми же значками, что в вопросе
+const RULE = (a,b,k) => `1${NB}${a} — это ${u(k,b)}`;
 function boxes(n, top, under, color){
   return `<div class="bx">${Array.from({length:n},(_,i)=>`<div class="b"><span style="background:${color}">${top}</span><em class="${i===n-1?'last':''}">${under(i+1)}</em></div>`).join('')}</div>`;
 }
-// Две полоски для сравнения, в одних единицах
 function twoBars(aTxt, aV, bTxt, bV){
   const mx=Math.max(aV,bV);
   const row=(t,v,c)=>`<div class="tb"><i style="width:${Math.max(6,v/mx*100)}%;background:${c}"></i><b>${t}</b></div>`;
   return `<div class="tbs">${row(aTxt,aV,'#3fa9f5')}${row(bTxt,bV,'#ff9a3c')}</div>`;
 }
-const UNIT_RULE = {мм:'Совсем маленькое мерят в миллиметрах', см:'То, что помещается на линейке, — в сантиметрах', м:'То, что больше линейки, — в метрах', км:'Куда далеко идти или ехать — в километрах'};
+const UNIT_RULE = {мм:'Меньше ногтя — в миллиметрах', см:'С ладошку — в сантиметрах', м:'Как ты ростом или больше — в метрах', км:'Ехать на машине или поезде — в километрах'};
+const uniq = a => a.filter((v,i)=>v>0 && a.indexOf(v)===i);
 
 const GEN = {
   rulerCm(){ const n=rnd(1,9); return {
     pic: ruler(10,n*10,{px:6,color:pick(['#ff6fa5','#3fa9f5','#2fbf71','#ff9a3c']),obj:pick(['pencil','worm'])}),
     q:`Какой длины ${pick(['карандаш','червячок','полоска'])}?`, sub:'Смотри, на какой цифре конец',
     right:u(n,'см'), opts:near(n,1,10).map(x=>u(x,'см')),
-    rule:'Конец на цифре — это и есть ответ',
-    vis: ruler(10,n*10,{px:6,hi:[0,n*10]}), txt:`Конец — на цифре ${n}. Значит, ${u(n,'см')}` }; },
+    rule:'Где конец — столько и сантиметров',
+    vis: ruler(10,n*10,{px:6,hi:[0,n*10]}), txt:`Конец — на цифре ${n}<br>Значит, ${u(n,'см')}` }; },
   rulerMm(){ const n=rnd(3,58); if(n%10===0) return GEN.rulerMm(); const cm=Math.floor(n/10), mm=n%10; return {
     pic: ruler(Math.ceil(n/10)+1,n,{px:9,color:pick(['#ff6fa5','#3fa9f5','#ff9a3c'])}),
-    q:'Сколько миллиметров?', sub: n<10?'Посчитай маленькие чёрточки':'От цифры до цифры — 10 мм',
-    right:u(n,'мм'), opts:shuffle([n, n+10>70?n-10:n+10, n+1, Math.max(1,n-1), cm+mm].filter((v,i,a)=>v>0&&a.indexOf(v)===i)).slice(0,4).map(x=>u(x,'мм')),
+    q:'Какой длины полоска в мм?', sub: n<10?'Посчитай маленькие чёрточки':'От цифры до цифры — 10 мм',
+    right:u(n,'мм'), opts:shuffle(uniq([n, n>10?n-10:n+10, n+1, n-1, n+10])).slice(0,4).map(x=>u(x,'мм')),
     rule:'От цифры до цифры — 10 мм',
     vis: ruler(Math.ceil(n/10)+1,n,{px:9,hi:[0,n]}),
-    txt: cm ? `До цифры ${cm} — ${u(cm*10,'мм')}<br>И ещё ${mm} ${mm===1?'чёрточка':mm<5?'чёрточки':'чёрточек'}<br>Всего ${u(n,'мм')}` : `Чёрточек ${mm} — значит, ${u(n,'мм')}` }; },
+    txt: cm ? `До цифры ${cm} — ${u(cm*10,'мм')}<br>Ещё ${mm} ${plural(mm,'маленькая чёрточка','маленькие чёрточки','маленьких чёрточек')} — ${u(mm,'мм')}<br>Всего ${u(n,'мм')}`
+            : `${cap(plural(mm,'маленькая чёрточка','маленькие чёрточки','маленьких чёрточек'))}: ${mm}<br>Значит, ${u(n,'мм')}` }; },
   cells(){ const n=rnd(1,6);
     if(Math.random()<.5) return { q:`${u(n,'см')} — это сколько клеточек?`, sub:'Клеточки в тетради',
-      right:String(n*2), opts:shuffle([n*2,n,n*2+2,n+1].filter((v,i,a)=>a.indexOf(v)===i)).map(String),
-      rule:'1 см — это 2 клеточки', vis:notebook(Math.max(12,n*2),n*2,null,true), txt:`${u(n,'см')} — это ${n*2} ${n*2<5?'клеточки':'клеточек'}` };
+      right:cellsW(n*2), opts:shuffle(uniq([n*2,n,n*2+2,n+1])).map(cellsW),
+      rule:'1 см — это 2 клеточки', vis:notebook(Math.max(12,n*2),n*2,null,true), txt:`${u(n,'см')} — это ${cellsW(n*2)}` };
     return { pic:notebook(Math.max(12,n*2),n*2,'#ff9a3c'), q:'Какой длины полоска?', sub:'Посчитай клеточки',
-      right:u(n,'см'), opts:shuffle([n,n*2,n+1,n===1?3:n-1].filter((v,i,a)=>a.indexOf(v)===i)).map(x=>u(x,'см')),
-      rule:'2 клеточки — это 1 см', vis:notebook(Math.max(12,n*2),n*2,null,true), txt:`Каждые 2 клеточки — 1 см<br>Получилось ${u(n,'см')}` }; },
+      right:u(n,'см'), opts:shuffle(uniq([n,n*2,n+1,n===1?3:n-1])).map(x=>u(x,'см')),
+      rule:'1 см — это 2 клеточки', vis:notebook(Math.max(12,n*2),n*2,null,true), txt:`Каждые 2 клеточки — 1 см<br>Получилось ${u(n,'см')}` }; },
   unit(){ const k=pick(['мм','см','м','км']); const [e,name]=pick(THINGS[k]); return {
-    big:e, q:`В чём мерить: ${name}?`, sub:'Выбери, в чём мерить',
-    right:k, opts:['мм','см','м','км'], small:true, rule:UNIT_RULE[k], txt:'' }; },
+    big:e, name:cap(name), q:'Чем мерить?', sub:'мм, см, м или км',
+    right:k, opts:['мм','см','м','км'], small:true, rule:UNIT_RULE[k], txt:`${cap(name)} мерят в ${IN[k]}`, rightTxt:`${k} — ${IN[k].replace('ах','ы')}` }; },
   conv1(){
-    const pairs=[['см','мм',10],['дм','см',10],['м','дм',10],['м','см',100],['км','м',1000]];
-    const lv = S.lvl; const [a,b,k]= lv<2 ? pairs[0] : pick(lv<3?pairs.slice(0,3):pairs);
-    const n = lv<2 ? rnd(1,5) : rnd(1,9); const back = lv>=2 && Math.random()<.4 && k===10;
-    if(back) return { q:`${u(n*k,b)} — это сколько ${a}?`, right:u(n,a), opts:shuffle([n,n*10,n*100,n+1]).map(x=>u(x,a)),
-      rule:`${u(k,b)} — это 1 ${a}`, vis:boxes(n,u(k,b),i=>u(i,a),COL[b]), txt:`Тут ${n} раз по ${u(k,b)} — значит, ${u(n,a)}` };
-    const step = k===10?'десятками':k===100?'сотнями':'тысячами';
-    return { q:`${u(n,a)} — это сколько ${b}?`, right:u(n*k,b), opts:shuffle([n*k,n,n*k*10,n*k+(k===1000?100:k)].filter((v,i,x)=>x.indexOf(v)===i)).map(x=>u(x,b)),
-      rule:RULE(a,b,k), vis:boxes(n,u(1,a),i=>u(i*k,b),COL[a]), txt: n>1?`Считай ${step}: ${Array.from({length:n},(_,i)=>(i+1)*k).join(', ')}`:'' }; },
+    const lv=S.lvl;
+    const pairs = lv<2 ? [['см','мм',10]] : lv<3 ? [['см','мм',10],['дм','см',10]] : [['см','мм',10],['дм','см',10],['м','дм',10],['м','см',100]];
+    const [a,b,k]=pick(pairs);
+    const n = k===100 ? 1 : lv<2 ? rnd(1,5) : rnd(1,9);
+    const back = lv>=2 && k===10 && Math.random()<.4;
+    if(back) return { q:`${u(n*k,b)} — это сколько ${a}?`, right:u(n,a), opts:shuffle(uniq([n,n*10,n+1,n>1?n-1:n+2])).map(x=>u(x,a)),
+      rule:RULE(a,b,k), vis:boxes(n,u(k,b),i=>u(i,a),COL[b]),
+      txt:`Каждые ${u(k,b)} — это 1${NB}${a}<br>Считай: ${Array.from({length:n},(_,i)=>i+1).join(', ')}<br>Всего ${u(n,a)}` };
+    return { q:`${u(n,a)} — это сколько ${b}?`, right:u(n*k,b), opts:shuffle(uniq([n*k, n, k===100?50:n*k*10, k===100?10:(n+1)*k])).map(x=>u(x,b)),
+      rule:RULE(a,b,k), vis:boxes(n,u(1,a),i=>u(i*k,b),COL[a]),
+      txt: n>1?`Считай десятками: ${Array.from({length:n},(_,i)=>(i+1)*k).join(', ')}`:'' }; },
   mixed(){ const cm=rnd(1,9), mm=rnd(1,9), t=cm*10+mm; return {
     pic: ruler(cm+1,t,{px:9,color:'#7b5cff'}),
-    q:`${u(cm,'см')} ${u(mm,'мм')} — это сколько мм?`, right:u(t,'мм'), opts:shuffle([t,cm+mm,cm*100+mm,t+10]).map(x=>u(x,'мм')),
+    q:`${u(cm,'см')} ${u(mm,'мм')} — это сколько мм?`, right:u(t,'мм'), opts:shuffle(uniq([t,cm*10,cm+mm,t+10])).map(x=>u(x,'мм')),
     rule:'1 см — это 10 мм', vis: ruler(cm+1,t,{px:9,hi:[0,cm*10],hiColor:'#3fa9f5'}),
     txt:`${u(cm,'см')} — это ${u(cm*10,'мм')}<br>И ещё ${u(mm,'мм')}<br>Всего ${u(t,'мм')}` }; },
   compare(){
-    const sets = S.lvl<3 ? [['см','мм']] : [['см','мм'],['дм','см'],['м','см'],['км','м']];
+    const sets = S.lvl<3 ? [['см','мм']] : [['см','мм'],['дм','см'],['м','см']];
     const [a,b]=pick(sets), k=TO_MM[a]/TO_MM[b];
-    const n=rnd(1,9), kind=rnd(0,2), d=rnd(1,5)*Math.max(1,k/10);
-    const m = kind===0 ? n*k : kind===1 ? n*k + d : Math.max(1, n*k - d);
-    const A=u(n,a), B=u(m,b); const ans = m===n*k ? 'Одинаково' : (m>n*k? B:A);
+    const n = k===100 ? 1 : rnd(1,9);
+    const kind = k===100 ? pick([0,2]) : rnd(0,2), d = k===100 ? rnd(1,5)*5 : rnd(1,5);
+    const m = kind===0 ? n*k : kind===1 ? n*k + d : n*k - d;
+    const A=u(n,a), B=u(m,b), A2=u(n*k,b); const ans = m===n*k ? 'Одинаково' : (m>n*k? B:A);
     const o = Math.random()<.5?[B,A]:[A,B];
-    const A2=u(n*k,b);
-    return { q:'Что длиннее?', sub:'Нажми на то, что длиннее', right:ans, opts:[o[0],o[1],'Одинаково'],
+    return { q:'Что длиннее? Или одинаково?', right:ans, opts:[o[0],o[1],'Одинаково'],
       rule:RULE(a,b,k), vis:twoBars(`${A} = ${A2}`, n*k, B, m),
-      txt: m===n*k ? `${A} — это и есть ${B}` : `${A} — это ${A2}<br>${n*k>m?A2:B} больше, чем ${n*k>m?B:A2}` }; }
+      txt: m===n*k ? `${A} — это и есть ${B}` : `${A} — это ${A2}<br>${n*k>m?A2:B} длиннее, чем ${n*k>m?B:A2}` }; }
 };
 function near(n,lo,hi){ const s=new Set([n]); const c=[n-1,n+1,n+2,n-2,n*10<=hi?n*10:null,n+3].filter(v=>v!=null&&v>=lo&&v<=hi); for(const v of c){ if(s.size>=4)break; s.add(v);} return shuffle([...s]); }
 const BY_LVL = {1:['rulerCm','rulerCm','cells','unit','conv1'], 2:['rulerCm','rulerMm','rulerMm','cells','unit','conv1','conv1','compare'], 3:['rulerMm','mixed','conv1','conv1','unit','compare','compare','cells']};
@@ -464,7 +470,7 @@ function play(){
   h += `<div class="lvl"><span class="chip">Уровень ${S.lvl} из 3</span>${S.streak>1?`<span class="chip">🔥 ${S.streak} подряд</span>`:''}</div>`;
   h += S.lvl<3 ? `<div class="bar" title="до следующего уровня"><i style="width:${pct}%"></i></div>` : `<div style="height:14px"></div>`;
   h += `<div class="card">`;
-  if(Q.big) h+=`<div class="emoji-big">${Q.big}</div>`;
+  if(Q.big) h+=`<div class="emoji-big">${Q.big}</div>`+(Q.name?`<div class="q" style="font-size:30px;color:var(--violet)">${Q.name}</div>`:'');
   h += `<div class="q">${Q.q}</div>`;
   if(Q.sub) h+=`<div class="q-sub">${Q.sub}</div>`;
   if(Q.pic) h+=`<div class="pic">${Q.pic}</div>`;
@@ -477,10 +483,10 @@ function play(){
   if(Q.done){
     const ok = Q.chosen===Q.right;
     h += `<div class="fb ${ok?'ok':'bad'}"><h3>${ok? pick(['Молодец! ⭐','Верно! ⭐','Умница! ⭐','Точно! ⭐','Супер! ⭐']) : 'Ой, не так 🙈'}</h3>
-      ${ok?'':`<div class="right">Правильно: <b>${Q.right}</b></div>`}
-      <div class="rule">💡 ${Q.rule}</div>
+      ${ok?'':`<div class="right">Правильно: <b>${Q.rightTxt||Q.right}</b></div>`}
+      <div class="rule">💡 ${Q.rule.replace(/ — /g,NB+"— ")}</div>
       ${!ok&&Q.vis?`<div class="pic">${Q.vis}</div>`:''}
-      ${!ok&&Q.txt?`<p class="why">${Q.txt}</p>`:''}
+      ${!ok&&Q.txt?`<p class="why">${Q.txt.replace(/ — /g,NB+"— ")}</p>`:''}
     </div>
     <div class="nav2"><button class="btn main" onclick="newQ();render();window.scrollTo(0,0)">Дальше →</button></div>`;
   }
